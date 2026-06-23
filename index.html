@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Финальный симулятор ИПК</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { -webkit-font-smoothing: antialiased; }
+:root {
+  --navy: #1A2B4A; --teal: #2a7f8f; --white: #ffffff; --sky: #D6E4F0;
+  --beige: #F0E8D8; --green: #2d7a3a; --green-bg: #e8f5eb;
+  --red: #8b2222; --red-bg: #fdf0f0; --warn: #7a5c00; --warn-bg: #fdf6e3;
+  --font: 'Montserrat', sans-serif;
+  --r-sm: 8px; --r-md: 12px; --r-lg: 16px; --r-full: 9999px;
+  --sh-sm: 0 2px 8px rgba(26,43,74,.08); --sh-md: 0 4px 20px rgba(26,43,74,.13);
+  --tr: 180ms cubic-bezier(.16,1,.3,1);
+}
+body { font-family: var(--font); font-size: 15px; color: var(--navy); background: var(--white); line-height: 1.6; }
+
+/* LANDING */
+#landing { padding: 52px 20px 64px; display: flex; flex-direction: column; align-items: center; }
+.lnd-header { text-align: center; max-width: 680px; margin-bottom: 40px; }
+.lnd-badge { display: inline-flex; align-items: center; gap: 6px; background: var(--sky); border-radius: var(--r-full); padding: 5px 14px; font-size: 12px; font-weight: 700; color: var(--teal); letter-spacing: .04em; margin-bottom: 14px; }
+.lnd-title { font-size: clamp(1.5rem,3vw,2rem); font-weight: 700; color: var(--navy); line-height: 1.2; margin-bottom: 10px; }
+.lnd-sub { font-size: 14px; color: #4a6080; max-width: 55ch; margin: 0 auto; }
+.sim-cards { display: grid; grid-template-columns: 1fr; gap: 18px; max-width: 680px; width: 100%; }
+.sim-card { background: var(--sky); border-radius: var(--r-lg); padding: 26px 22px 22px; cursor: pointer; display: flex; flex-direction: column; gap: 13px; box-shadow: var(--sh-sm); transition: transform var(--tr), box-shadow var(--tr), background var(--tr); }
+.sim-card:hover { transform: translateY(-3px); box-shadow: var(--sh-md); background: #b8ccdc; }
+.card-top { display: flex; align-items: center; gap: 14px; }
+.card-av { width: 58px; height: 58px; border-radius: 50%; object-fit: cover; flex-shrink: 0; border: 2px solid rgba(255,255,255,.7); }
+.card-meta .card-num { font-size: 11px; font-weight: 700; color: var(--teal); text-transform: uppercase; letter-spacing: .06em; }
+.card-meta h2 { font-size: 15px; font-weight: 700; color: var(--navy); line-height: 1.3; }
+.card-info { font-size: 13px; color: #4a6080; }
+.card-info b { color: var(--navy); font-weight: 600; }
+.card-task-box { background: rgba(255,255,255,.55); border-radius: var(--r-sm); padding: 10px 14px; font-size: 13px; color: var(--navy); line-height: 1.5; }
+.card-task-box b { font-weight: 700; }
+.card-btn { background: var(--navy); color: var(--white); border: none; border-radius: var(--r-full); padding: 9px 20px; font-family: var(--font); font-size: 13px; font-weight: 600; cursor: pointer; align-self: flex-start; transition: background var(--tr); }
+.card-btn:hover { background: var(--teal); }
+
+/* SIMULATOR */
+#simulator { display: none; flex-direction: column; min-height: 100vh; }
+.sim-bar { background: var(--sky); padding: 12px 24px; display: flex; align-items: center; gap: 14px; border-bottom: 1px solid rgba(26,43,74,.08); position: sticky; top: 0; z-index: 10; }
+.back-btn { background: none; border: none; font-family: var(--font); font-size: 13px; font-weight: 600; color: #4a6080; cursor: pointer; display: flex; align-items: center; gap: 6px; padding: 6px 10px 6px 0; transition: color var(--tr); flex-shrink: 0; }
+.back-btn:hover { color: var(--navy); }
+.back-btn svg { width: 16px; height: 16px; }
+.bar-center { flex: 1; }
+.bar-title { font-size: 13px; font-weight: 700; color: var(--navy); }
+.bar-stage { font-size: 11px; color: var(--teal); font-weight: 600; margin-top: 1px; }
+.bar-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.ev-prog { display: flex; gap: 5px; }
+.ev-dot { width: 10px; height: 10px; border-radius: 50%; background: rgba(26,43,74,.15); transition: background var(--tr); }
+.ev-dot.ok { background: var(--green); }
+.ev-dot.fail { background: var(--red); }
+.ev-dot.active { background: var(--teal); }
+
+.sim-body { flex: 1; padding: 28px 20px 52px; max-width: 780px; margin: 0 auto; width: 100%; display: flex; flex-direction: column; gap: 18px; }
+
+.context-box { background: var(--sky); border-radius: var(--r-md); padding: 18px 20px; }
+.context-label { font-size: 11px; font-weight: 700; color: var(--teal); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 8px; }
+.context-note { font-size: 13px; color: var(--navy); line-height: 1.65; }
+.context-stage { font-size: 12px; font-weight: 700; color: var(--navy); margin-bottom: 4px; }
+
+.dmitry-box { background: rgba(255,255,255,.7); border-left: 3px solid var(--teal); border-radius: 0 var(--r-sm) var(--r-sm) 0; padding: 12px 14px; margin-top: 12px; display: flex; gap: 10px; align-items: flex-start; }
+.dmitry-av { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+.dmitry-text { font-size: 13px; line-height: 1.6; color: var(--navy); }
+.dmitry-text b { font-size: 11px; color: var(--teal); display: block; margin-bottom: 2px; text-transform: uppercase; letter-spacing: .04em; }
+
+.step-card { background: var(--white); border-radius: var(--r-lg); padding: 22px; box-shadow: var(--sh-sm); display: flex; flex-direction: column; gap: 14px; }
+.step-q { font-size: 14px; font-weight: 700; color: var(--navy); line-height: 1.5; }
+.opts { display: flex; flex-direction: column; gap: 7px; }
+.opt-btn { background: var(--beige); border: 2px solid transparent; border-radius: var(--r-md); padding: 11px 15px; font-family: var(--font); font-size: 13px; font-weight: 500; color: var(--navy); cursor: pointer; text-align: left; display: flex; align-items: flex-start; gap: 10px; line-height: 1.45; transition: background var(--tr), border-color var(--tr); }
+.opt-btn:hover { background: #e5dcc8; border-color: rgba(26,43,74,.15); }
+.opt-btn.disabled { cursor: default; }
+.opt-btn.disabled:hover { background: var(--beige); border-color: transparent; }
+.opt-btn.correct { background: var(--green-bg); border-color: var(--green); }
+.opt-btn.wrong { background: var(--red-bg); border-color: var(--red); }
+.opt-key { width: 24px; height: 24px; border-radius: 50%; background: rgba(26,43,74,.12); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex-shrink: 0; transition: background var(--tr), color var(--tr); }
+.opt-key.c { background: var(--green); color: var(--white); }
+.opt-key.w { background: var(--red); color: var(--white); }
+.fb-inline { display: none; border-radius: var(--r-sm); padding: 12px 14px; font-size: 13px; line-height: 1.6; }
+.fb-inline.ok { display: block; background: var(--green-bg); border-left: 3px solid var(--green); }
+.fb-inline.err { display: block; background: var(--red-bg); border-left: 3px solid var(--red); }
+.fb-inline.warn { display: block; background: var(--warn-bg); border-left: 3px solid #d4a017; }
+.alexey-comment { display: none; background: rgba(26,43,74,.05); border-radius: var(--r-md); padding: 14px 16px; font-size: 13px; line-height: 1.6; color: var(--navy); border-left: 3px solid var(--navy); }
+.alexey-comment.on { display: block; }
+.alexey-comment b { font-size: 11px; color: #4a6080; text-transform: uppercase; letter-spacing: .04em; display: block; margin-bottom: 4px; }
+.next-row { display: flex; justify-content: flex-end; }
+.nxt-btn { display: none; background: var(--navy); color: var(--white); border: none; border-radius: var(--r-full); padding: 10px 24px; font-family: var(--font); font-size: 13px; font-weight: 600; cursor: pointer; transition: background var(--tr); }
+.nxt-btn.on { display: inline-flex; }
+.nxt-btn:hover { background: var(--teal); }
+
+/* RESULT */
+#result { display: none; flex-direction: column; align-items: center; padding: 56px 20px 72px; min-height: 100vh; }
+.res-inner { max-width: 640px; width: 100%; display: flex; flex-direction: column; gap: 22px; }
+.res-title { font-size: clamp(1.3rem,3vw,1.75rem); font-weight: 700; color: var(--navy); }
+.res-sub { font-size: 14px; color: #4a6080; }
+.res-score-big { font-size: 48px; font-weight: 700; color: var(--navy); line-height: 1; }
+.res-score-big span { font-size: 16px; font-weight: 400; color: var(--teal); }
+.res-verdict { display: inline-flex; align-items: center; gap: 8px; border-radius: var(--r-full); padding: 6px 16px; font-size: 13px; font-weight: 700; width: fit-content; }
+.res-verdict.pass { background: var(--green-bg); color: var(--green); }
+.res-verdict.part { background: var(--warn-bg); color: var(--warn); }
+.res-verdict.fail { background: var(--red-bg); color: var(--red); }
+.res-breakdown { display: flex; flex-direction: column; gap: 10px; }
+.res-breakdown-item { background: var(--sky); border-radius: var(--r-md); padding: 14px 16px; font-size: 13px; }
+.res-breakdown-item b { display: block; font-weight: 700; margin-bottom: 4px; }
+.alexey-final { background: rgba(26,43,74,.05); border-radius: var(--r-lg); padding: 20px; border-left: 3px solid var(--navy); }
+.al-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.al-av { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
+.al-name { font-size: 12px; font-weight: 700; color: #4a6080; text-transform: uppercase; letter-spacing: .05em; }
+.al-text { font-size: 13px; line-height: 1.65; color: var(--navy); }
+.res-btns { display: flex; gap: 12px; flex-wrap: wrap; }
+.rbp { background: var(--navy); color: var(--white); border: none; border-radius: var(--r-full); padding: 12px 28px; font-family: var(--font); font-size: 14px; font-weight: 600; cursor: pointer; transition: background var(--tr); }
+.rbp:hover { background: var(--teal); }
+.rbs { background: var(--sky); border: none; border-radius: var(--r-full); padding: 12px 28px; font-family: var(--font); font-size: 14px; font-weight: 600; cursor: pointer; color: var(--navy); transition: background var(--tr); }
+.rbs:hover { background: #b8ccdc; }
+
+@media (max-width: 600px) {
+  .sim-bar { padding: 10px 14px; }
+  .sim-body { padding: 16px 12px 40px; }
+  .step-card { padding: 16px; }
+}
+</style>
+</head>
+<body>
+
+<!-- LANDING -->
+<div id="landing">
+  <div class="lnd-header">
+    <div class="lnd-badge">⚡ Финальный симулятор</div>
+    <div class="lnd-title">Полный цикл ИПК: от подготовки до оффера</div>
+    <div class="lnd-sub">Вы — нанимающий менеджер в IT-компании. Один кандидат, один день, никаких подсказок. Каждое решение влияет на следующий шаг.</div>
+  </div>
+  <div class="sim-cards" id="sim-cards"></div>
+</div>
+
+<!-- SIMULATOR -->
+<div id="simulator">
+  <div class="sim-bar">
+    <button class="back-btn" id="btn-back">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10 3L5 8l5 5"/></svg>
+      К выбору
+    </button>
+    <div class="bar-center">
+      <div class="bar-title" id="bar-title"></div>
+      <div class="bar-stage" id="bar-stage"></div>
+    </div>
+    <div class="bar-right">
+      <div class="ev-prog" id="ev-prog"></div>
+    </div>
+  </div>
+  <div class="sim-body" id="sim-body"></div>
+</div>
+
+<!-- RESULT -->
+<div id="result">
+  <div class="res-inner">
+    <div class="res-title" id="res-title"></div>
+    <div class="res-sub" id="res-sub"></div>
+    <div class="res-score-big"><span id="res-score">0</span> <span>/ <span id="res-max">0</span> верных</span></div>
+    <div class="res-verdict" id="res-verdict"></div>
+    <div class="res-breakdown" id="res-breakdown"></div>
+    <div class="alexey-final">
+      <div class="al-head">
+        <img class="al-av" src="https://i.imgur.com/LzAv5VT.jpeg" alt="Алексей">
+        <span class="al-name">Алексей — итоговый разбор</span>
+      </div>
+      <div class="al-text" id="res-alexey"></div>
+    </div>
+    <div class="res-btns">
+      <button class="rbs" id="btn-restart">Пройти снова</button>
+      <button class="rbp" id="btn-to-landing">К выбору симуляторов</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DMITRY_IMG = "https://i.imgur.com/lLlwoKd.jpeg";
+const ALEXEY_IMG = "https://i.imgur.com/LzAv5VT.jpeg";
+
+const SIMS = [
+  {
+    num: "Финальный симулятор",
+    title: "Полный цикл ИПК",
+    post: "Руководитель продукта (Product Manager)",
+    comp: "Управление приоритетами · Влияние без полномочий · Ориентация на данные",
+    task: "Пройдите полный цикл: подготовка → интервью → анализ транскрипта → принятие решения об оффере.",
+    candidateImg: DMITRY_IMG,
+    candidateName: "Дмитрий Корнев",
+    indicators: [
+      // ── ЭТАП 1: ПОДГОТОВКА ──
+      {
+        id: "1",
+        stage: "Этап 1 из 4: Подготовка к интервью",
+        title: "Шаг 1 из 10 — Выбор стратегии подготовки",
+        context: "До встречи с Дмитрием у вас 20 минут. У вас три компетенции: «Управление приоритетами», «Влияние без полномочий», «Ориентация на данные».",
+        dmitry: null,
+        taskA: "С чего начнёте подготовку?",
+        opts: [
+          {t: "Сформулирую по одному STAR-вопросу на каждую из трёх компетенций и запишу уточняющие вопросы.", ok: true, cls: "ok", fb: "<strong>+высокое качество данных.</strong> Подготовленные STAR-вопросы и уточняющие реплики дают структуру, которая не зависит от настроения кандидата."},
+          {t: "Прочитаю резюме Дмитрия и сформирую впечатление о его уровне.", ok: false, cls: "warn", fb: "<strong>−риск предвзятости подтверждения.</strong> Вы будете искать в ответах подтверждение уже сложившейся картины."},
+          {t: "Ничего не буду готовить специально — поговорю по ситуации, интервью должно быть живым.", ok: false, cls: "err", fb: "<strong>−нет структуры, данные несопоставимы.</strong> Без подготовленных вопросов интервью превратится в разговор."},
+          {t: "Сформулирую вопросы по резюме — спрошу о конкретных проектах.", ok: false, cls: "warn", fb: "<strong>−вопросы не покрывают все компетенции.</strong> Вопросы по резюме дадут биографические данные, но не поведенческие."}
+        ],
+        alexeyComment: "STAR-вопросы плюс уточняющие реплики — единственная подготовка, которая гарантирует получение поведенческих данных по каждой компетенции независимо от поведения кандидата."
+      },
+      {
+        id: "2",
+        stage: "Этап 1 из 4: Подготовка к интервью",
+        title: "Шаг 2 из 10 — Формулировка STAR-вопроса",
+        context: "Вы формулируете вопрос по компетенции «Управление приоритетами».",
+        dmitry: null,
+        taskA: "Какой из вариантов — правильный STAR-вопрос?",
+        opts: [
+          {t: "«Как вы обычно расставляете приоритеты в работе?»", ok: false, cls: "err", fb: "<strong>−гипотетический вопрос, данных нет.</strong> Ответ будет социально желательным: кандидат расскажет, как «правильно», а не как он это делал реально."},
+          {t: "«Расскажите о ситуации, когда вам пришлось отказаться от важной задачи в пользу более приоритетной. Что именно вы сделали?»", ok: true, cls: "ok", fb: "<strong>+STAR-вопрос по конкретной ситуации.</strong> Открытый поведенческий запрос — кандидат вынужден вспомнить реальный случай."},
+          {t: "«Вы ведь умеете работать в условиях неопределённости и менять приоритеты, да?»", ok: false, cls: "err", fb: "<strong>−наводящий вопрос.</strong> Кандидат услышал, какой ответ вы ждёте, и согласится."},
+          {t: "«Что бы вы сделали, если бы у вас было три равноважных задачи и только время на две?»", ok: false, cls: "warn", fb: "<strong>−гипотетический сценарий, не STAR.</strong> Оценивает рассуждение, а не реальное поведение."}
+        ],
+        alexeyComment: "STAR-вопрос всегда начинается с конкретной ситуации из прошлого: «расскажите о случае, когда…». Гипотетика и наводящие вопросы — главные враги поведенческих данных."
+      },
+      // ── ЭТАП 2: ИНТЕРВЬЮ ──
+      {
+        id: "3",
+        stage: "Этап 2 из 4: Проведение интервью",
+        title: "Шаг 3 из 10 — Социально желательный ответ",
+        context: "Дмитрий в комнате. Вы задали STAR-вопрос по компетенции «Управление приоритетами».",
+        dmitry: "В целом я всегда стараюсь работать по принципу impact vs effort. Приоритеты — это про понимание ценности. У нас в стартапе было много задач, и мы всегда думали о том, что даст максимальный результат при минимальных усилиях.",
+        taskA: "Что вы ответите?",
+        opts: [
+          {t: "«Понятно, хороший подход. Расскажите о конкретном случае, когда вы использовали этот принцип.»", ok: true, cls: "ok", fb: "<strong>+нейтральное уточнение, запрос конкретики.</strong> Вы нейтрально приняли ответ и вернули кандидата к конкретному примеру."},
+          {t: "«Impact vs effort — это impact mapping? Вы работали с этим фреймворком?»", ok: false, cls: "warn", fb: "<strong>−уход в инструменты, потеря STAR-структуры.</strong> Разговор пойдёт об инструментах, а не о реальном поведении Дмитрия."},
+          {t: "«Хорошо, это правильные принципы. Давайте перейдём к следующей компетенции.»", ok: false, cls: "err", fb: "<strong>−данных по компетенции нет.</strong> Вы приняли теорию за поведенческий ответ. По «Управлению приоритетами» нет ни одного индикатора."},
+          {t: "«То есть вы считаете, что всегда принимали правильные решения по приоритетам?»", ok: false, cls: "err", fb: "<strong>−давление, кандидат закрывается.</strong> Ваша реплика прозвучала как вызов. Дмитрий уйдёт в защиту."}
+        ],
+        alexeyComment: "Социально желательный ответ — это всегда теория. Ваша задача: нейтрально принять и настойчиво попросить конкретный пример. Без оценок, без сомнений, без споров."
+      },
+      {
+        id: "4",
+        stage: "Этап 2 из 4: Проведение интервью",
+        title: "Шаг 4 из 10 — Уточнение задачи (T в STAR)",
+        context: "Дмитрий начал рассказывать конкретный случай.",
+        dmitry: "Был момент, когда мы запускали новую фичу для онбординга — я потратил три недели на её проработку. Потом пришли данные, что конверсия падает на другом шаге, и нужно было срочно переключиться…",
+        taskA: "Ситуация (S) обозначена, но задача (T) ещё не прозвучала. Что вы скажете?",
+        opts: [
+          {t: "«Расскажите подробнее: какое решение вам нужно было принять в той ситуации? Что именно от вас зависело?»", ok: true, cls: "ok", fb: "<strong>+уточнение T, структура сохранена.</strong> Вы уточняете задачу и зону ответственности кандидата, не перепрыгивая к действиям."},
+          {t: "«И что вы сделали?»", ok: false, cls: "warn", fb: "<strong>−пропущен T, действия будут размытыми.</strong> Вы перепрыгнули к действиям (A). Непонятно, была ли это инициатива Дмитрия или указание сверху."},
+          {t: "«Три недели — это много. Почему так долго прорабатывали фичу?»", ok: false, cls: "err", fb: "<strong>−оценочный комментарий, кандидат защищается.</strong> Ваш вопрос прозвучал как оценка. Дмитрий начнёт оправдывать срок."},
+          {t: "«Интересно. А как вы работали с командой в этой ситуации?»", ok: false, cls: "warn", fb: "<strong>−уход на другую компетенцию.</strong> Вы переключились на «влияние без полномочий», не завершив сбор данных по управлению приоритетами."}
+        ],
+        alexeyComment: "Каждый пропущенный элемент STAR — это пробел в данных. Если вы не прояснили задачу (T), вы не знаете, была ли это инициатива кандидата или выполнение чужого решения."
+      },
+      {
+        id: "5",
+        stage: "Этап 2 из 4: Проведение интервью",
+        title: "Шаг 5 из 10 — Раскрытие действий (A в STAR)",
+        context: "Дмитрий продолжает.",
+        dmitry: "Мне нужно было решить: продолжать онбординг-фичу, в которую уже вложено три недели, или бросить её и переключиться на конверсию. Я принял решение самостоятельно — остановить работу по фиче и переключить команду.",
+        taskA: "Задача (T) и решение обозначены, но действия (A) не раскрыты. Ваша реплика?",
+        opts: [
+          {t: "«Расскажите, на что вы опирались при принятии этого решения?»", ok: true, cls: "ok", fb: "<strong>+раскрываются действия и логика решения.</strong> Вы запрашиваете пошаговые действия и логику — именно это позволит оценить индикатор «принимает решения с обоснованием»."},
+          {t: "«Каков был результат?»", ok: false, cls: "warn", fb: "<strong>−пропущены действия, данных по A нет.</strong> Как именно Дмитрий принял решение — неизвестно. Оценить индикатор невозможно."},
+          {t: "«Смело. Команда поддержала это решение?»", ok: false, cls: "warn", fb: "<strong>−уход на другую компетенцию без данных по A.</strong> Вы переключились на «влияние без полномочий», не получив данных по действиям."},
+          {t: "«Три недели работы выброшены? Это же потеря ресурсов для компании.»", ok: false, cls: "err", fb: "<strong>−оценочное давление, кандидат защищается.</strong> Дмитрий уйдёт в оправдание решения, а не в описание своих действий."}
+        ],
+        alexeyComment: "Элемент A (действия) — самый важный в STAR для оценки компетенции. Именно здесь видно, как именно кандидат думает и действует, а не что получилось в итоге."
+      },
+      {
+        id: "6",
+        stage: "Этап 2 из 4: Проведение интервью",
+        title: "Шаг 6 из 10 — Завершение STAR (результат R)",
+        context: "Дмитрий отвечает.",
+        dmitry: "Я открыл дашборд и посмотрел данные за последние две недели: конверсия на шаге активации упала с 34% до 21%. Это было критично. Я посчитал impact: даже если бы мы завершили фичу онбординга — она бы дала плюс 5% к конверсии на первом шаге. А потеря на активации съедала всё. Я написал обоснование на одну страницу и пошёл к CPO.",
+        taskA: "Действия раскрыты. Нужно зафиксировать результат (R). Как завершите блок?",
+        opts: [
+          {t: "«Спасибо. Каков был итог — что решил CPO и что произошло с метриками после переключения?»", ok: true, cls: "ok", fb: "<strong>+STAR завершён, результат зафиксирован.</strong> Нейтральный вопрос на результат (R). STAR-цикл будет завершён. У вас будут полные данные для оценки компетенции."},
+          {t: "«Отлично, очень системный подход! Переходим к следующей компетенции.»", ok: false, cls: "warn", fb: "<strong>−оценка в процессе, R не зафиксирован.</strong> Вы дали позитивную оценку (снижает качество данных дальше) и не зафиксировали результат."},
+          {t: "«Понятно. Следующий вопрос — про влияние без полномочий.»", ok: false, cls: "warn", fb: "<strong>−R не зафиксирован.</strong> Что произошло с метриками после решения — неизвестно. STAR-цикл не завершён."},
+          {t: "«А CPO мог бы сам принять это решение без вашего обоснования?»", ok: false, cls: "warn", fb: "<strong>−уход в гипотетику вместо фиксации R.</strong> Гипотетический вопрос не даёт поведенческих данных."}
+        ],
+        alexeyComment: "Результат (R) — это не похвала кандидату, это данные. Без R вы не знаете, сработало ли решение. Нейтральный вопрос «каков был итог?» — обязательная точка в конце каждого STAR-цикла."
+      },
+      // ── ЭТАП 3: АНАЛИЗ ТРАНСКРИПТА ──
+      {
+        id: "7",
+        stage: "Этап 3 из 4: Анализ транскрипта",
+        title: "Шаг 7 из 10 — Выбор цитаты для индикатора",
+        context: "Интервью завершено. Индикатор: «Самостоятельно ранжирует задачи по влиянию на метрики».",
+        dmitry: null,
+        taskA: "Какую цитату выберете для подтверждения этого индикатора?",
+        opts: [
+          {t: "«Через три недели конверсия вернулась к 31%»", ok: false, cls: "warn", fb: "<strong>−это результат, не ранжирование.</strong> Он говорит о том, что получилось после решения, но не подтверждает, что Дмитрий ранжировал задачи по метрикам."},
+          {t: "«Я посчитал impact: фича онбординга дала бы +5%, а потеря на активации съедала всё»", ok: true, cls: "ok", fb: "<strong>+точная цитата, подтверждает индикатор.</strong> Кандидат описывает конкретное сравнение двух вариантов по влиянию на метрики — прямое подтверждение индикатора."},
+          {t: "«Я написал обоснование на одну страницу и пошёл к CPO»", ok: false, cls: "warn", fb: "<strong>−это действие по оформлению, не ранжирование.</strong> Подтверждает другой индикатор — «принимает решения с обоснованием»."},
+          {t: "Цитата не нужна — по контексту понятно, что кандидат умеет расставлять приоритеты", ok: false, cls: "err", fb: "<strong>−балл без цитаты не засчитывается.</strong> «По контексту понятно» — это эффект ореола. Оценочный лист требует текстового подтверждения."}
+        ],
+        alexeyComment: "Цитата — это защита от когнитивных искажений. Когда вы выбираете конкретные слова из транскрипта, вы работаете с данными, а не с общим впечатлением."
+      },
+      {
+        id: "8",
+        stage: "Этап 3 из 4: Анализ транскрипта",
+        title: "Шаг 8 из 10 — Выставление балла по индикатору",
+        context: "Вы выбрали цитату. Шкала: 1 — не проявлен, 2 — частично, 3 — полностью, 4 — образцово.",
+        dmitry: null,
+        taskA: "Выставьте балл по индикатору «Самостоятельно ранжирует задачи по влиянию на метрики»:",
+        opts: [
+          {t: "Балл 2 — частичное проявление: посчитал impact, но мог бы учесть больше факторов", ok: false, cls: "warn", fb: "<strong>−занижение без обоснования в данных.</strong> «Мог бы учесть больше» — это домысел. Балл должен опираться на то, что прозвучало."},
+          {t: "Балл 3 — полное проявление: конкретные цифры, сравнение двух вариантов по impact", ok: true, cls: "ok", fb: "<strong>+обоснованный балл с опорой на цитату.</strong> Кандидат назвал конкретные цифры (34%→21%, +5%), сравнил два варианта по impact и сформулировал вывод. Балл 3."},
+          {t: "Балл 4 — образцово: очень системный и взвешенный подход", ok: false, cls: "warn", fb: "<strong>−завышение без дополнительных признаков образцовости.</strong> Балл 4 требует признаков выдающегося проявления, которых в транскрипте нет."},
+          {t: "Балл 4 — потому что кандидат произвёл на меня впечатление в целом", ok: false, cls: "err", fb: "<strong>−эффект ореола, балл не обоснован.</strong> Общее впечатление не может быть обоснованием балла по конкретному индикатору."}
+        ],
+        alexeyComment: "Балл 3 — полное проявление — это когда у вас есть конкретные цифры, конкретное действие и конкретный вывод. Балл 4 требует чего-то выдающегося: системы, которую кандидат создал для команды, нестандартного подхода, масштаба."
+      },
+      // ── ЭТАП 4: ПРИНЯТИЕ РЕШЕНИЯ ──
+      {
+        id: "9",
+        stage: "Этап 4 из 4: Принятие решения",
+        title: "Шаг 9 из 10 — Неполные данные по ключевой компетенции",
+        context: "Итоговые баллы Дмитрия:\n• Управление приоритетами: 3/4\n• Влияние без полномочий: 2/4 (данные частичные — на этапе интервью был пропущен один STAR-цикл)\n• Ориентация на данные: 3/4\n\nМинимальный порог для оффера: 3 по каждой ключевой компетенции.",
+        dmitry: null,
+        taskA: "«Влияние без полномочий» — ключевая компетенция. Балл 2. Что сделаете?",
+        opts: [
+          {t: "Запрошу дополнительную встречу по этой компетенции, прежде чем принимать решение.", ok: true, cls: "ok", fb: "<strong>+решение обоснованно, данные будут полными.</strong> Принимать финальное решение при неполных данных по ключевой компетенции — риск. Дополнительная встреча позволит получить недостающие данные."},
+          {t: "Дам оффер — по двум другим компетенциям он сильный, значит, и третья, скорее всего, на уровне.", ok: false, cls: "err", fb: "<strong>−решение без данных по ключевой компетенции.</strong> «Скорее всего» — это предположение, а не оценка. Высокие баллы по одним компетенциям не предсказывают уровень других. Это эффект ореола."},
+          {t: "Откажу — балл 2 ниже порога, данных недостаточно для оффера.", ok: false, cls: "warn", fb: "<strong>−отказ без попытки получить данные.</strong> Балл 2 появился не потому что компетенция слабая, а потому что данных не хватило из-за ошибки на этапе интервью."},
+          {t: "Повышу балл до 3 — по косвенным признакам он явно умеет влиять на людей.", ok: false, cls: "err", fb: "<strong>−балл без цитаты, когнитивное искажение.</strong> «Косвенные признаки» — это интуиция, а не данные. Балл без текстового подтверждения нарушает методологию ИПК."}
+        ],
+        alexeyComment: "Если данных не хватает — это не повод угадывать. Это повод их получить. Дополнительная встреча по одной компетенции занимает 20 минут. Неправильный найм стоит несравнимо дороже."
+      },
+      {
+        id: "10",
+        stage: "Этап 4 из 4: Принятие решения",
+        title: "Шаг 10 из 10 — Оформление итогового решения",
+        context: "После дополнительной встречи балл по «влиянию без полномочий» поднялся до 3. Все ключевые компетенции на уровне 3+.",
+        dmitry: null,
+        taskA: "Как оформите итоговое решение?",
+        opts: [
+          {t: "Заполню итоговый оценочный лист: для каждого балла — цитата из транскрипта и одно предложение обоснования. Передам команде.", ok: true, cls: "ok", fb: "<strong>+решение обоснованно и задокументировано.</strong> Оценочный лист с цитатами — защита решения от субъективности. Коллеги смогут проверить логику."},
+          {t: "Скажу команде: «Дмитрий сильный кандидат, рекомендую» — детали в оценочном листе необязательны.", ok: false, cls: "warn", fb: "<strong>−решение без документации, уязвимо для оспаривания.</strong> «Сильный кандидат» — это мнение, а не оценка. Без оценочного листа ваше решение невозможно обосновать при разногласиях."},
+          {t: "Дам оффер сразу — зачем тратить время на оформление, если решение уже принято?", ok: false, cls: "warn", fb: "<strong>−нет документации, риск когнитивных искажений в будущем.</strong> Незафиксированное решение невозможно проанализировать, если кандидат окажется неудачным наймом."},
+          {t: "Попрошу ещё одно интервью с другим менеджером — хочу третье мнение.", ok: false, cls: "warn", fb: "<strong>−данных достаточно, избыточная проверка.</strong> Лишние интервью при достаточной информации — прокрастинация, а не методологическая осторожность."}
+        ],
+        alexeyComment: "Оценочный лист — это не бюрократия. Это инструмент защиты решения от когнитивных искажений: вашего, команды, и будущего анализа ошибок найма."
+      }
+    ],
+    alexeyFinal: "Идеальная цепочка: Шаги 1–2 (STAR-вопросы) → Шаги 3–6 (структура интервью без оценок) → Шаги 7–8 (цитаты + обоснованные баллы) → Шаги 9–10 (запрос данных + документация). ИПК работает как единый алгоритм — каждый шаг либо создаёт данные, либо интерпретирует их, либо защищает решение от субъективности."
+  }
+];
+
+let curSim = 0, curInd = 0, totalA = 0, answered = false;
+
+function renderLanding() {
+  const grid = document.getElementById('sim-cards');
+  grid.innerHTML = '';
+  SIMS.forEach((sim, i) => {
+    const c = document.createElement('div');
+    c.className = 'sim-card';
+    c.innerHTML = `
+      <div class="card-top">
+        <img class="card-av" src="${sim.candidateImg}" alt="${sim.candidateName}">
+        <div class="card-meta">
+          <div class="card-num">${sim.num}</div>
+          <h2>${sim.title}</h2>
+        </div>
+      </div>
+      <div class="card-info"><b>Кандидат:</b> ${sim.candidateName}<br><b>Должность:</b> ${sim.post}<br><b>Компетенции:</b> ${sim.comp}</div>
+      <div class="card-task-box"><b>Задача:</b> ${sim.task}</div>
+      <button class="card-btn" data-idx="${i}">Начать симулятор</button>
+    `;
+    grid.appendChild(c);
+  });
+  grid.querySelectorAll('.card-btn').forEach(btn => {
+    btn.addEventListener('click', function(e) {
+      e.stopPropagation();
+      startSim(parseInt(this.dataset.idx));
+    });
+  });
+  grid.querySelectorAll('.sim-card').forEach((card, i) => {
+    card.addEventListener('click', () => startSim(i));
+  });
+}
+
+function startSim(idx) {
+  curSim = idx; curInd = 0; totalA = 0; answered = false;
+  document.getElementById('landing').style.display = 'none';
+  document.getElementById('result').style.display = 'none';
+  const sim = document.getElementById('simulator');
+  sim.style.display = 'flex';
+  renderStep();
+}
+
+function renderProg() {
+  const sim = SIMS[curSim];
+  const wrap = document.getElementById('ev-prog');
+  wrap.innerHTML = '';
+  sim.indicators.forEach((_, i) => {
+    const d = document.createElement('div');
+    d.className = 'ev-dot';
+    if (i < curInd) d.classList.add(window._stepResults && window._stepResults[i] ? 'ok' : 'fail');
+    else if (i === curInd) d.classList.add('active');
+    wrap.appendChild(d);
+  });
+}
+
+function renderStep() {
+  const sim = SIMS[curSim];
+  if (curInd >= sim.indicators.length) { showResult(); return; }
+  answered = false;
+  const ind = sim.indicators[curInd];
+  renderProg();
+  document.getElementById('bar-title').textContent = ind.title;
+  document.getElementById('bar-stage').textContent = ind.stage;
+
+  const body = document.getElementById('sim-body');
+  body.innerHTML = '';
+
+  // Context box
+  const cbox = document.createElement('div');
+  cbox.className = 'context-box';
+  cbox.innerHTML = `<div class="context-label">Ситуация</div><div class="context-note">${ind.context.replace(/\n/g,'<br>')}</div>`;
+  if (ind.dmitry) {
+    const db = document.createElement('div');
+    db.className = 'dmitry-box';
+    db.innerHTML = `<img class="dmitry-av" src="${DMITRY_IMG}" alt="Дмитрий"><div class="dmitry-text"><b>Дмитрий Корнев:</b>${ind.dmitry}</div>`;
+    cbox.appendChild(db);
+  }
+  body.appendChild(cbox);
+
+  // Step card
+  const card = document.createElement('div');
+  card.className = 'step-card';
+  card.innerHTML = `<div class="step-q">${ind.taskA}</div>`;
+
+  const opts = document.createElement('div');
+  opts.className = 'opts';
+  const fbDiv = document.createElement('div');
+  fbDiv.className = 'fb-inline';
+  const alDiv = document.createElement('div');
+  alDiv.className = 'alexey-comment';
+  alDiv.innerHTML = `<b>Алексей — разбор</b>${ind.alexeyComment}`;
+  const nextRow = document.createElement('div');
+  nextRow.className = 'next-row';
+  const nxt = document.createElement('button');
+  nxt.className = 'nxt-btn';
+  nxt.textContent = curInd === sim.indicators.length - 1 ? 'Посмотреть итог' : 'Следующий шаг →';
+  nxt.addEventListener('click', () => { curInd++; renderStep(); });
+  nextRow.appendChild(nxt);
+
+  ind.opts.forEach((o, oi) => {
+    const btn = document.createElement('button');
+    btn.className = 'opt-btn';
+    btn.innerHTML = `<span class="opt-key">${oi + 1}</span><span>${o.t}</span>`;
+    btn.addEventListener('click', () => {
+      if (answered) return;
+      answered = true;
+      if (!window._stepResults) window._stepResults = [];
+      window._stepResults[curInd] = o.ok;
+      if (o.ok) totalA++;
+      opts.querySelectorAll('.opt-btn').forEach((b, j) => {
+        b.classList.add('disabled');
+        if (ind.opts[j].ok) { b.classList.add('correct'); b.querySelector('.opt-key').classList.add('c'); }
+        else { b.classList.add('wrong'); b.querySelector('.opt-key').classList.add('w'); }
+      });
+      fbDiv.className = 'fb-inline ' + o.cls;
+      fbDiv.innerHTML = (o.ok ? '<strong>✓ Верно.</strong> ' : '<strong>✗ Не оптимально.</strong> ') + o.fb;
+      alDiv.classList.add('on');
+      nxt.classList.add('on');
+      renderProg();
+    });
+    opts.appendChild(btn);
+  });
+
+  card.appendChild(opts);
+  card.appendChild(fbDiv);
+  card.appendChild(alDiv);
+  card.appendChild(nextRow);
+  body.appendChild(card);
+}
+
+function showResult() {
+  document.getElementById('simulator').style.display = 'none';
+  const rs = document.getElementById('result');
+  rs.style.display = 'flex';
+  const sim = SIMS[curSim];
+  const max = sim.indicators.length;
+  document.getElementById('res-title').textContent = sim.num + ' завершён';
+  document.getElementById('res-sub').textContent = 'Кандидат: ' + sim.candidateName + ' · ' + sim.post;
+  document.getElementById('res-score').textContent = totalA;
+  document.getElementById('res-max').textContent = max;
+  const vd = document.getElementById('res-verdict');
+  if (totalA >= max * 0.8) { vd.className = 'res-verdict pass'; vd.textContent = '✓ Отличный результат — полный цикл ИПК освоен'; }
+  else if (totalA >= max * 0.5) { vd.className = 'res-verdict part'; vd.textContent = '~ Хороший старт — есть точки роста'; }
+  else { vd.className = 'res-verdict fail'; vd.textContent = '✗ Нужна практика — цепочка ИПК нарушена'; }
+
+  const bd = document.getElementById('res-breakdown');
+  bd.innerHTML = '';
+  const stages = [
+    {label: 'Этап 1: Подготовка', range: [0,2]},
+    {label: 'Этап 2: Проведение интервью', range: [2,6]},
+    {label: 'Этап 3: Анализ транскрипта', range: [6,8]},
+    {label: 'Этап 4: Принятие решения', range: [8,10]}
+  ];
+  stages.forEach(st => {
+    const [from, to] = st.range;
+    const correct = (window._stepResults || []).slice(from, to).filter(Boolean).length;
+    const total = to - from;
+    const div = document.createElement('div');
+    div.className = 'res-breakdown-item';
+    div.innerHTML = `<b>${st.label} — ${correct}/${total}</b>${correct === total ? 'Все шаги выполнены верно ✓' : 'Есть ошибки — вернитесь к разборам Алексея на каждом шаге.'}`;
+    bd.appendChild(div);
+  });
+
+  document.getElementById('res-alexey').textContent = sim.alexeyFinal;
+  window._stepResults = [];
+}
+
+function toLanding() {
+  document.getElementById('simulator').style.display = 'none';
+  document.getElementById('result').style.display = 'none';
+  document.getElementById('landing').style.display = 'flex';
+}
+
+function restartSim() {
+  curInd = 0; totalA = 0; answered = false;
+  window._stepResults = [];
+  document.getElementById('result').style.display = 'none';
+  document.getElementById('simulator').style.display = 'flex';
+  renderStep();
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+  renderLanding();
+  document.getElementById('btn-back').addEventListener('click', toLanding);
+  document.getElementById('btn-to-landing').addEventListener('click', toLanding);
+  document.getElementById('btn-restart').addEventListener('click', restartSim);
+});
+</script>
+</body>
+</html>
